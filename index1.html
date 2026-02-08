@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeLine™ Clinical Portal | Cardiology Dept</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Public+Sans:wght@300;400;700;800&display=swap');
+
+        :root {
+            --hc-blue: #007aff;
+            --hc-red: #ff3b30;
+            --hc-green: #34c759;
+            --bg-medical: #f4f7f9;
+            --glass: rgba(255, 255, 255, 0.9);
+            --text-dark: #1c1c1e;
+        }
+
+        body {
+            font-family: 'Public Sans', sans-serif;
+            background: var(--bg-medical);
+            background-image: 
+                linear-gradient(rgba(0, 122, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 122, 255, 0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+            height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-dark);
+        }
+
+        /* The Heartbeat Monitor */
+        .heartbeat-container {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            height: 50px;
+            overflow: hidden;
+            opacity: 0.3;
+        }
+
+        .card {
+            background: var(--glass);
+            width: 420px;
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 35px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            border: 1px solid white;
+            position: relative;
+        }
+
+        .step { display: none; }
+        .active { display: block; animation: fadeIn 0.5s ease forwards; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Diagnostics Bar */
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background: #e5e5ea;
+            border-radius: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: var(--hc-blue);
+            transition: width 2s ease-in-out;
+        }
+
+        .medical-header {
+            border-bottom: 2px solid var(--text-dark);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        h1 { font-size: 14px; text-transform: uppercase; letter-spacing: 2px; margin: 0; color: var(--hc-blue); }
+        h2 { font-size: 26px; font-weight: 800; margin: 5px 0; letter-spacing: -1px; }
+
+        .stat-box {
+            background: #fff;
+            border: 1px solid #d1d1d6;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+        }
+
+        .label { font-size: 11px; font-weight: 700; color: #8e8e93; text-transform: uppercase; }
+        .value { font-size: 17px; font-weight: 600; margin-top: 4px; }
+
+        .btn {
+            background: var(--text-dark);
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 18px;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn:hover { background: var(--hc-blue); transform: scale(1.02); }
+
+        .btn-reject { background: transparent; color: #ff3b30; border: 1px solid #ff3b30; margin-top: 10px; font-size: 12px; padding: 10px; }
+
+        .signature-pad {
+            border-bottom: 2px dashed #c7c7cc;
+            height: 60px;
+            margin: 20px 0;
+            position: relative;
+        }
+        .signature-text {
+            position: absolute;
+            bottom: -20px;
+            font-size: 10px;
+            color: #8e8e93;
+        }
+
+        .status-light {
+            width: 10px;
+            height: 10px;
+            background: var(--hc-green);
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+            box-shadow: 0 0 8px var(--hc-green);
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="step active" id="s1">
+        <div class="medical-header">
+            <h1>Staff Access</h1>
+            <span class="status-light"></span>
+        </div>
+        <h2>Identify Yourself</h2>
+        <div class="stat-box">
+            <span class="label">Primary Physician Name</span>
+            <input type="text" id="docInput" placeholder="Dr. you know who" style="width: 100%; border: none; font-size: 18px; outline: none; margin-top: 5px; font-family: inherit;">
+        </div>
+        <p style="font-size: 13px; color: #8e8e93;">By clicking access, you agree to handle this heart with extreme care.</p>
+        <button class="btn" onclick="runDiagnostics()">Access Patient File →</button>
+    </div>
+
+    <div class="step" id="s2">
+        <div class="medical-header"><h1>Diagnostics</h1></div>
+        <h2>Scanning Heart...</h2>
+        <p id="diagText">Initializing biometrics...</p>
+        <div class="progress-container"><div class="progress-bar" id="pbar"></div></div>
+        <div class="stat-box" style="font-family: 'JetBrains Mono', monospace; font-size: 12px;">
+            > Pulse: Elevated<br>
+            > Mood: Hopelessly Devoted<br>
+            > Diagnosis: Love-struck
+        </div>
+    </div>
+
+    <div class="step" id="s3">
+        <div class="medical-header"><h1>Summary</h1></div>
+        <h2>Patient #0214</h2>
+        <div class="stat-box">
+            <span class="label">Chief Complaint</span>
+            <div class="value">Acute "Missing You" Syndrome</div>
+        </div>
+        <div class="stat-box">
+            <span class="label">Current Vitals</span>
+            <div class="value">💖 140 BPM (Thinking of you)</div>
+        </div>
+        <button class="btn" onclick="showStep('s4')">View Treatment Plan</button>
+    </div>
+
+    <div class="step" id="s4">
+        <div class="medical-header"><h1>Treatment</h1></div>
+        <h2>Prescription Required</h2>
+        <p>The patient requires immediate Valentine's Day companionship to avoid <strong>Acute Loneliness</strong>.</p>
+        
+        <div class="signature-pad">
+            <span id="autoSig" style="font-family: 'Brush Script MT', cursive; font-size: 30px; color: var(--hc-blue);"></span>
+            <div class="signature-text">Authorized Physician Signature (Required)</div>
+        </div>
+
+        <button class="btn" onclick="finalize()">Sign & Accept 💌</button>
+        <button class="btn btn-reject" onclick="showStep('sError')">Decline Prescription</button>
+    </div>
+
+    <div class="step" id="sError">
+        <h2 style="color: var(--hc-red);">Medical Malpractice!</h2>
+        <p>You cannot decline this treatment. It is medically necessary for the patient's survival (and his happiness).</p>
+        <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExOHpueXJ3bmZ6Z3R6Z3R6Z3R6Z3R6Z3R6Z3R6Z3R6Z3R6Z3R6JmVwPXYxX2ludGVybmFsX2dpZl9ieV9pZCZjdD1n/OPU6wUKARA86NRdQmX/giphy.gif" width="100%" style="border-radius: 12px;">
+        <button class="btn" style="margin-top: 20px;" onclick="showStep('s4')">Try Again Doctor</button>
+    </div>
+
+    <div class="step" id="sFinal">
+        <div class="medical-header"><h1>Official</h1></div>
+        <h2 style="color: var(--hc-green);">Case Resolved!</h2>
+        <div class="stat-box" style="text-align: center;">
+            <div class="label" style="margin-bottom: 10px;">PROGNOSIS</div>
+            <div class="value" style="font-size: 22px;">The Happiest Man Alive</div>
+        </div>
+        <p>I can't wait to spend Valentine's Day with you and much awaited sunidhi concert!!!, Dr. <span class="docName">you know who</span>!</p>
+        <button class="btn" onclick="location.reload()">Close Medical Record</button>
+    </div>
+</div>
+
+<script>
+    function showStep(id) {
+        document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function runDiagnostics() {
+        const name = document.getElementById('docInput').value || "you know who";
+        document.querySelectorAll('.docName').forEach(el => el.innerText = name);
+        document.getElementById('autoSig').innerText = "Dr. " + name;
+        
+        showStep('s2');
+        const pbar = document.getElementById('pbar');
+        const text = document.getElementById('diagText');
+        
+        setTimeout(() => { pbar.style.width = "40%"; text.innerText = "Analyzing Emotional Vitals..."; }, 500);
+        setTimeout(() => { pbar.style.width = "80%"; text.innerText = "Confirming Valentine Compatibility..."; }, 1500);
+        setTimeout(() => { pbar.style.width = "100%"; showStep('s3'); }, 2500);
+    }
+
+    function finalize() {
+        showStep('sFinal');
+        var end = Date.now() + (3 * 1000);
+        var colors = ['#007aff', '#ff3b30', '#ffffff'];
+
+        (function frame() {
+            confetti({ particleCount: 2, angle: 60, spread: 55, origin: { x: 0 }, colors: colors });
+            confetti({ particleCount: 2, angle: 120, spread: 55, origin: { x: 1 }, colors: colors });
+            if (Date.now() < end) { requestAnimationFrame(frame); }
+        }());
+    }
+</script>
+
+</body>
+</html>
